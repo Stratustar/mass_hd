@@ -1,0 +1,313 @@
+{
+ "study": "cases/20261202/cw_static_response",
+ "nsteps": 290250,
+ "nstart": 20250,
+ "ninfo": 675,
+ "tau_c": 674.3290333006435,
+ "base_frame": "cases/20261125/cw_halfhalf/L256/init_frame.json",
+ "frame_root": "/work/upbitbol-fnsambizione/hengdong/mass_hd/init_frames/20261202/cw_static_response",
+ "cases": {
+  "stripe_lam8": {
+   "kind": "stripe",
+   "lam": 8,
+   "w": 1.0,
+   "amp": 0.5,
+   "chi_min": 0.01798620996209155,
+   "chi_max": 0.9820137900379085,
+   "chi_mean": 0.5000000000000001,
+   "active_share": 0.375
+  },
+  "stripe_lam16": {
+   "kind": "stripe",
+   "lam": 16,
+   "w": 1.0,
+   "amp": 0.5,
+   "chi_min": 0.000335350130466483,
+   "chi_max": 0.9996646498695335,
+   "chi_mean": 0.5,
+   "active_share": 0.4375
+  },
+  "stripe_lam32": {
+   "kind": "stripe",
+   "lam": 32,
+   "w": 1.0,
+   "amp": 0.5,
+   "chi_min": 1.1253516207787584e-07,
+   "chi_max": 0.9999998874648379,
+   "chi_mean": 0.5,
+   "active_share": 0.46875
+  },
+  "stripe_lam64": {
+   "kind": "stripe",
+   "lam": 64,
+   "w": 1.0,
+   "amp": 0.5,
+   "chi_min": 1.2656542480726785e-14,
+   "chi_max": 0.9999999999999873,
+   "chi_mean": 0.5,
+   "active_share": 0.484375
+  },
+  "stripe_lam128": {
+   "kind": "stripe",
+   "lam": 128,
+   "w": 1.0,
+   "amp": 0.5,
+   "chi_min": 0.0,
+   "chi_max": 1.0,
+   "chi_mean": 0.5,
+   "active_share": 0.4921875
+  },
+  "stripe_lam256": {
+   "kind": "stripe",
+   "lam": 256,
+   "w": 1.0,
+   "amp": 0.5,
+   "chi_min": 0.0,
+   "chi_max": 1.0,
+   "chi_mean": 0.5,
+   "active_share": 0.49609375
+  },
+  "disc_R4": {
+   "kind": "disc",
+   "R": 4,
+   "spacing": 64,
+   "w": 1.0,
+   "amp": 0.5,
+   "chi_min": 0.0,
+   "chi_max": 0.9996646498695335,
+   "chi_mean": 0.012902200844467792,
+   "active_share": 0.010986328125
+  },
+  "hole_R4": {
+   "kind": "hole",
+   "R": 4,
+   "spacing": 64,
+   "w": 1.0,
+   "amp": 0.5,
+   "chi_min": 0.000335350130466483,
+   "chi_max": 1.0,
+   "chi_mean": 0.9870977991555321,
+   "active_share": 0.988037109375
+  },
+  "disc_R6": {
+   "kind": "disc",
+   "R": 6,
+   "spacing": 64,
+   "w": 1.0,
+   "amp": 0.5,
+   "chi_min": 0.0,
+   "chi_max": 0.9999938558253978,
+   "chi_mean": 0.028241999899566557,
+   "active_share": 0.026611328125
+  },
+  "hole_R6": {
+   "kind": "hole",
+   "R": 6,
+   "spacing": 64,
+   "w": 1.0,
+   "amp": 0.5,
+   "chi_min": 6.144174602207286e-06,
+   "chi_max": 1.0,
+   "chi_mean": 0.9717580001004335,
+   "active_share": 0.972412109375
+  },
+  "disc_R8": {
+   "kind": "disc",
+   "R": 8,
+   "spacing": 64,
+   "w": 1.0,
+   "amp": 0.5,
+   "chi_min": 0.0,
+   "chi_max": 0.9999998874648379,
+   "chi_mean": 0.04971764458459526,
+   "active_share": 0.047119140625
+  },
+  "hole_R8": {
+   "kind": "hole",
+   "R": 8,
+   "spacing": 64,
+   "w": 1.0,
+   "amp": 0.5,
+   "chi_min": 1.1253516207787584e-07,
+   "chi_max": 1.0,
+   "chi_mean": 0.9502823554154047,
+   "active_share": 0.951904296875
+  },
+  "disc_R12": {
+   "kind": "disc",
+   "R": 12,
+   "spacing": 64,
+   "w": 1.0,
+   "amp": 0.5,
+   "chi_min": 0.0,
+   "chi_max": 0.9999999999622486,
+   "chi_mean": 0.1110766992878108,
+   "active_share": 0.106689453125
+  },
+  "hole_R12": {
+   "kind": "hole",
+   "R": 12,
+   "spacing": 64,
+   "w": 1.0,
+   "amp": 0.5,
+   "chi_min": 3.775135759553905e-11,
+   "chi_max": 1.0,
+   "chi_mean": 0.8889233007121892,
+   "active_share": 0.892333984375
+  },
+  "disc_R16": {
+   "kind": "disc",
+   "R": 16,
+   "spacing": 128,
+   "w": 1.0,
+   "amp": 0.5,
+   "chi_min": 0.0,
+   "chi_max": 0.9999999999999873,
+   "chi_mean": 0.04924487705402608,
+   "active_share": 0.04840087890625
+  },
+  "hole_R16": {
+   "kind": "hole",
+   "R": 16,
+   "spacing": 128,
+   "w": 1.0,
+   "amp": 0.5,
+   "chi_min": 1.2656542480726785e-14,
+   "chi_max": 1.0,
+   "chi_mean": 0.9507551229459739,
+   "active_share": 0.95135498046875
+  },
+  "disc_R24": {
+   "kind": "disc",
+   "R": 24,
+   "spacing": 128,
+   "w": 1.0,
+   "amp": 0.5,
+   "chi_min": 0.0,
+   "chi_max": 1.0,
+   "chi_mean": 0.11060405162258985,
+   "active_share": 0.10919189453125
+  },
+  "hole_R24": {
+   "kind": "hole",
+   "R": 24,
+   "spacing": 128,
+   "w": 1.0,
+   "amp": 0.5,
+   "chi_min": 0.0,
+   "chi_max": 1.0,
+   "chi_mean": 0.8893959483774102,
+   "active_share": 0.89056396484375
+  },
+  "disc_R32": {
+   "kind": "disc",
+   "R": 32,
+   "spacing": 128,
+   "w": 1.0,
+   "amp": 0.5,
+   "chi_min": 0.0,
+   "chi_max": 1.0,
+   "chi_mean": 0.19650694176350295,
+   "active_share": 0.19561767578125
+  },
+  "hole_R32": {
+   "kind": "hole",
+   "R": 32,
+   "spacing": 128,
+   "w": 1.0,
+   "amp": 0.5,
+   "chi_min": 0.0,
+   "chi_max": 1.0,
+   "chi_mean": 0.8034930582364971,
+   "active_share": 0.80413818359375
+  },
+  "disc_R48": {
+   "kind": "disc",
+   "R": 48,
+   "spacing": 256,
+   "w": 1.0,
+   "amp": 0.5,
+   "chi_min": 0.0,
+   "chi_max": 1.0,
+   "chi_mean": 0.11048594567304848,
+   "active_share": 0.1100006103515625
+  },
+  "hole_R48": {
+   "kind": "hole",
+   "R": 48,
+   "spacing": 256,
+   "w": 1.0,
+   "amp": 0.5,
+   "chi_min": 0.0,
+   "chi_max": 1.0,
+   "chi_mean": 0.8895140543269515,
+   "active_share": 0.8899383544921875
+  },
+  "disc_R64": {
+   "kind": "disc",
+   "R": 64,
+   "spacing": 256,
+   "w": 1.0,
+   "amp": 0.5,
+   "chi_min": 0.0,
+   "chi_max": 1.0,
+   "chi_mean": 0.19638885795513358,
+   "active_share": 0.1960601806640625
+  },
+  "hole_R64": {
+   "kind": "hole",
+   "R": 64,
+   "spacing": 256,
+   "w": 1.0,
+   "amp": 0.5,
+   "chi_min": 0.0,
+   "chi_max": 1.0,
+   "chi_mean": 0.8036111420448666,
+   "active_share": 0.8038787841796875
+  },
+  "stripe_lam256_amp0p5": {
+   "kind": "stripe",
+   "lam": 256,
+   "w": 1.0,
+   "amp": 0.25,
+   "chi_min": 0.25,
+   "chi_max": 0.75,
+   "chi_mean": 0.5,
+   "active_share": 0.49609375
+  },
+  "stripe_lam256_amp0p2": {
+   "kind": "stripe",
+   "lam": 256,
+   "w": 1.0,
+   "amp": 0.1,
+   "chi_min": 0.4,
+   "chi_max": 0.6,
+   "chi_mean": 0.49999999999999994,
+   "active_share": 0.49609375
+  },
+  "uniform_chi0": {
+   "kind": "uniform",
+   "chi": 0.0,
+   "chi_min": 0.0,
+   "chi_max": 0.0,
+   "chi_mean": 0.0,
+   "active_share": 0.0
+  },
+  "uniform_chi0p5": {
+   "kind": "uniform",
+   "chi": 0.5,
+   "chi_min": 0.5,
+   "chi_max": 0.5,
+   "chi_mean": 0.5,
+   "active_share": 0.0
+  },
+  "uniform_chi1": {
+   "kind": "uniform",
+   "chi": 1.0,
+   "chi_min": 1.0,
+   "chi_max": 1.0,
+   "chi_mean": 1.0,
+   "active_share": 1.0
+  }
+ }
+}
