@@ -74,6 +74,13 @@
             mean activity WITHOUT the chi pattern acting on the flow: the middle rung between the OU pressure and
             the adaptive run's pressure.
 
+  tracer_dscan  the diffusion of m and of chi changed SEPARATELY, with the tracers of tracerscan on: is the gap
+            between the single cell driven by the real pressure histories and the nematic made by diffusion?
+            tau_chi = .3, mc = .2287, tau_m = 2, 5, 8, 12, 18, both uniform starts, rep 1. Members: Dm = D0/3, 3 D0,
+            10 D0 (Dchi = D0); Dchi = D0/3, 3 D0, 10 D0 (Dm = D0); Dm = Dchi = 3 D0. D0 = .00166667; the D0
+            reference is the tracerscan member hn16_wp0p002_tc0p3 (same seeds, same card but for Dm / Dchi).
+            The October dscan (both divided, no tracers) found D0/3 already under-resolved, so the scan goes up.
+
 Every card is the 20261013/cw_hill_tm_scan card (hill law, beta = 0, Dm = Dchi = .00166667,
 z0 = .3, pmem = .016838) with only these set: tau-m, the preparation (chi reaction frozen for
 max(100, 10 tau_m) tau_c) and nsteps (+ 2000 tau_c observation), the start, the seeds, h-n, wp,
@@ -94,6 +101,7 @@ touch the dynamics. Exact full-field means are still written every 337 steps (0.
   gen_cw_hill_family_scan.py bifvideo_tc10 cases/20261022/cw_hill_bifurcation_video_tc10
   gen_cw_hill_family_scan.py tracerscan cases/20261118/cw_hill_tracerscan
   gen_cw_hill_family_scan.py tracer_open cases/20261124/cw_hill_tracer_open
+  gen_cw_hill_family_scan.py tracer_dscan cases/20261209/cw_hill_tracer_dscan
 """
 import argparse
 import hashlib
@@ -139,6 +147,8 @@ FAMILIES = {
                   [dict(hn=16, wp=.002, tc=tc, mc=.22, tm=TM_MC022, reps=(1,), tracer=(45, 1024)) for tc in (.3, 3, 30)],
     'tracer_open': [dict(hn=16, wp=.002, tc=tc, reps=(1,), tracer=(45, 1024), obs_tc=1000, zopen_table='closed_loop_chi.json')
                     for tc in (.3, 3, 30)],
+    'tracer_dscan': [dict(hn=16, wp=.002, tc=.3, tm=(2, 5, 8, 12, 18), reps=(1,), tracer=(45, 1024), dm=dm, dc=dc)
+                     for dm, dc in ((1/3, None), (3, None), (10, None), (None, 1/3), (None, 3), (None, 10), (3, 3))],
     'tchifill': [dict(hn=16, wp=.002, tc=tc) for tc in (1.5, 2, 2.5)] +
                 [dict(hn=16, wp=.002, tc=tc, tm=TM_PATCH, starts=('patch',))
                  for tc in (.3, 1, 1.5, 2, 2.5, 3, 10, 30)],
@@ -184,6 +194,11 @@ def generate(family, out):
         if den is not None:
             member += f'_D1o{den}'
             dval = f'{DBIO/den:.6g}'
+        split = 'dm' in mem or 'dc' in mem                  # Dm and Dchi as separate multiples of D0
+        if split:
+            ftok = lambda x: f'{x:g}' if x >= 1 else f'1o{round(1/x)}'
+            member += ''.join(f'_{name}{ftok(x)}' for name, x in (('Dm', mem.get('dm')), ('Dc', mem.get('dc'))) if x is not None)
+            dmv, dcv = (f'{DBIO*(x or 1):.6g}' for x in (mem.get('dm'), mem.get('dc')))
         table = json.loads((out/mem['zopen_table']).read_text())['chi'] if 'zopen_table' in mem else None
         closed = member                                  # the closed-loop case this open-loop member mirrors
         if 'zopen' in mem:
@@ -219,6 +234,7 @@ def generate(family, out):
                                        (('ntracer', mem['tracer'][0]), ('tracer-count', mem['tracer'][1]))
                                        if 'tracer' in mem else ()) + (
                                        (('Dm', dval), ('Dchi', dval)) if den is not None else ()) + (
+                                       (('Dm', dmv), ('Dchi', dcv)) if split else ()) + (
                                        (('nstart', prep + obs - round(mem['window_tc']*TC)),)
                                        if 'window_tc' in mem else
                                        (('nstart', prep),) if mem.get('start_window') else ()):
@@ -228,7 +244,9 @@ def generate(family, out):
                     header = (f'# {campaign}: hill law, {member}, tau_m/tau_c={g!r}, start {label}, rep{k}.\n'
                               f'# h-n={mem["hn"]} (0 = step), wp={mem["wp"]} (0 = step), tau_chi={tau_chi} steps; '
                               + (f'beta=0, Dm=Dchi={dval} (= .00166667/{den}), mc=.2287, pmem=.016838, z0=.3.\n'
-                                 if den is not None else f'beta=0, Dm=Dchi=.00166667, mc={mc:g}, pmem=.016838, z0=.3.\n'.replace('mc=0.', 'mc=.'))
+                                 if den is not None else
+                                 f'beta=0, Dm={dmv}, Dchi={dcv} (D0 = .00166667), mc=.2287, pmem=.016838, z0=.3.\n' if split else
+                                 f'beta=0, Dm=Dchi=.00166667, mc={mc:g}, pmem=.016838, z0=.3.\n'.replace('mc=0.', 'mc=.'))
                               + f'# Prepare {prep} steps (max(100,10 tau_m) tau_c, chi reaction frozen), observe {obs} '
                               + (f'steps ({mem["obs_tc"]} tau_c, cut short). Output from nstart = {prep} (observation start): '
                                  f'full frame every {ninfo} steps; no video/response before.\n'
@@ -256,6 +274,7 @@ def generate(family, out):
                     rows.append({'case': case, 'member': member, 'h_n': mem['hn'], 'wp': mem['wp'],
                                  'tau_chi_over_tc': mem['tc'], 'tau_chi_steps': float(tau_chi),
                                  **({'D_divisor': den, 'Dm': float(dval), 'Dchi': float(dval)} if den is not None else {}),
+                                 **({'Dm': float(dmv), 'Dchi': float(dcv), 'Dm_over_D0': mem.get('dm') or 1, 'Dchi_over_D0': mem.get('dc') or 1} if split else {}),
                                  'L': 256, 'mc': mc, 'tm_over_tc': g, 'initialization': start,
                                  'chi0': .5 if start == 'patch' else float(start), 'replicate': k, 'seed': 190900 + k,
                                  'chi_seed': 200900 + k, 'preparation_steps': prep, 'nsteps': prep + obs,
@@ -283,7 +302,9 @@ def generate(family, out):
                                'nwscan': '(n, wp) = (16, .002) and the step limit are the nscan members '
                                          'hn16_wp0p002_tc0p3 and hn0_wp0_tc0p3',
                                'dscan': 'den = 1 at tau_m = 2, 8, 12, 18 is the nscan member hn16_wp0p002_tc0p3 '
-                                        '(rep 1-2)'}.get(family, ''),
+                                        '(rep 1-2)',
+                               'tracer_dscan': 'Dm = Dchi = D0 is the tracerscan member hn16_wp0p002_tc0p3 (rep 1) of '
+                                               'cases/20261118/cw_hill_tracerscan'}.get(family, ''),
         'output': {'video_stride': 8, 'nvideo': 337, 'ninfo': NINFO, 'frame_light': 1},
         'cases': rows}
     pending.append((out/'manifest.json', json.dumps(manifest, indent=1) + '\n'))
