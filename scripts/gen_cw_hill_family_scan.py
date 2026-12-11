@@ -81,6 +81,12 @@
             reference is the tracerscan member hn16_wp0p002_tc0p3 (same seeds, same card but for Dm / Dchi).
             The October dscan (both divided, no tracers) found D0/3 already under-resolved, so the scan goes up.
 
+  tracer_dsync  Dm and Dchi changed TOGETHER, with the tracers on: how the nematic moves relative to a single cell
+            without diffusion as D goes from large to small. tau_chi = .3, mc = .2287, both uniform starts, rep 1.
+            Dm = Dchi = D0/3, 10 D0, 30 D0 at tau_m = .3, 1, 2, 3.5, 5, 6, 7, 8, 9, 10, 12, 14.5, 18; and 3 D0 at
+            the eight of these that tracer_dscan (member Dm3_Dc3: tau_m = 2, 5, 8, 12, 18) does not have. The D0
+            member is tracerscan's hn16_wp0p002_tc0p3. D0/3 is at the edge of resolution (October dscan).
+
 Every card is the 20261013/cw_hill_tm_scan card (hill law, beta = 0, Dm = Dchi = .00166667,
 z0 = .3, pmem = .016838) with only these set: tau-m, the preparation (chi reaction frozen for
 max(100, 10 tau_m) tau_c) and nsteps (+ 2000 tau_c observation), the start, the seeds, h-n, wp,
@@ -102,6 +108,7 @@ touch the dynamics. Exact full-field means are still written every 337 steps (0.
   gen_cw_hill_family_scan.py tracerscan cases/20261118/cw_hill_tracerscan
   gen_cw_hill_family_scan.py tracer_open cases/20261124/cw_hill_tracer_open
   gen_cw_hill_family_scan.py tracer_dscan cases/20261209/cw_hill_tracer_dscan
+  gen_cw_hill_family_scan.py tracer_dsync cases/20261211/cw_hill_tracer_dsync
 """
 import argparse
 import hashlib
@@ -119,6 +126,7 @@ REPS = (1, 2, 3)                       # seed 190900+k, chi-seed 200900+k (rep1 
 STARTS = {'1': '0.3301', '0': '0.0559'}   # chi0 -> m0 (active / passive uniform start)
 TM_PATCH = (9, 9.5, 10, 10.5, 11, 11.5, 12, 13)
 TM_MC022 = (4, 6, 7, 8, 9, 10, 10.5, 11, 11.5, 12, 13, 14, 16)
+TM_DSYNC = (0.3, 1, 2, 3.5, 5, 6, 7, 8, 9, 10, 12, 14.5, 18)
 # 'patch': the binary-noise start of 20260913/cw_pmem_pulse in the hill convention (chi = 1 active).
 PATCH = (('chi-config', 'binary-noise'), ('chi0', '0.5'), ('m0', '0.193'), ('chi-length', '7.02'))
 PATCH_PHASES = (('chi-lo', '0'), ('chi-hi', '1'), ('m-lo', '0.0559'), ('m-hi', '0.3301'))
@@ -149,6 +157,9 @@ FAMILIES = {
                     for tc in (.3, 3, 30)],
     'tracer_dscan': [dict(hn=16, wp=.002, tc=.3, tm=(2, 5, 8, 12, 18), reps=(1,), tracer=(45, 1024), dm=dm, dc=dc)
                      for dm, dc in ((1/3, None), (3, None), (10, None), (None, 1/3), (None, 3), (None, 10), (3, 3))],
+    'tracer_dsync': [dict(hn=16, wp=.002, tc=.3, tm=TM_DSYNC, reps=(1,), tracer=(45, 1024), dm=d, dc=d) for d in (1/3, 10, 30)] +
+                    [dict(hn=16, wp=.002, tc=.3, tm=tuple(t for t in TM_DSYNC if t not in (2, 5, 8, 12, 18)), reps=(1,),
+                          tracer=(45, 1024), dm=3, dc=3)],
     'tchifill': [dict(hn=16, wp=.002, tc=tc) for tc in (1.5, 2, 2.5)] +
                 [dict(hn=16, wp=.002, tc=tc, tm=TM_PATCH, starts=('patch',))
                  for tc in (.3, 1, 1.5, 2, 2.5, 3, 10, 30)],
@@ -303,6 +314,9 @@ def generate(family, out):
                                          'hn16_wp0p002_tc0p3 and hn0_wp0_tc0p3',
                                'dscan': 'den = 1 at tau_m = 2, 8, 12, 18 is the nscan member hn16_wp0p002_tc0p3 '
                                         '(rep 1-2)',
+                               'tracer_dsync': 'Dm = Dchi = D0 is the tracerscan member hn16_wp0p002_tc0p3 (rep 1) of '
+                                               'cases/20261118/cw_hill_tracerscan; Dm = Dchi = 3 D0 at tau_m = 2, 5, 8, 12, 18 '
+                                               'is the member Dm3_Dc3 of cases/20261209/cw_hill_tracer_dscan',
                                'tracer_dscan': 'Dm = Dchi = D0 is the tracerscan member hn16_wp0p002_tc0p3 (rep 1) of '
                                                'cases/20261118/cw_hill_tracerscan'}.get(family, ''),
         'output': {'video_stride': 8, 'nvideo': 337, 'ninfo': NINFO, 'frame_light': 1},
