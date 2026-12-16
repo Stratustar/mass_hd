@@ -94,6 +94,10 @@
             5, 6 (active start only: one state there) and 7, 8, 9 (both starts), and the tau_m that tracer_dscan
             lacks at 1/3, 3, 10. D0 is tracerscan's hn16_wp0p002_tc0p3.
 
+  tracer_long  tracerscan's member hn16_wp0p002_tc0p3 (mc = .2287, tau_chi = .3, D0, tracers on, rep 1, both starts)
+            continued past its last tau_m = 18: tau_m = 20, 22, 24, 26, 28, 30. For figures that follow the single
+            cells to tau_m = 30, where the mean field without diffusion correction has its own transition (23-24).
+
 Every card is the 20261013/cw_hill_tm_scan card (hill law, beta = 0, Dm = Dchi = .00166667,
 z0 = .3, pmem = .016838) with only these set: tau-m, the preparation (chi reaction frozen for
 max(100, 10 tau_m) tau_c) and nsteps (+ 2000 tau_c observation), the start, the seeds, h-n, wp,
@@ -117,6 +121,7 @@ touch the dynamics. Exact full-field means are still written every 337 steps (0.
   gen_cw_hill_family_scan.py tracer_dscan cases/20261209/cw_hill_tracer_dscan
   gen_cw_hill_family_scan.py tracer_dsync cases/20261211/cw_hill_tracer_dsync
   gen_cw_hill_family_scan.py tracer_dfine cases/20261216/cw_hill_tracer_dfine
+  gen_cw_hill_family_scan.py tracer_long cases/20261216/cw_hill_tracer_long
 """
 import argparse
 from fractions import Fraction
@@ -176,6 +181,7 @@ FAMILIES = {
                      for dc, lo, hi in ((1/2, (1, 2, 3.5, 5, 6), (7, 8, 9)), (2, (1, 2, 3.5, 5, 6), (7, 8, 9)), (5, (1, 2, 3.5, 5, 6), (7, 8, 9)),
                                         (1/3, (1, 3.5, 6), (7, 9)), (3, (1, 3.5, 6), (7, 9)), (10, (1, 3.5, 6), (7, 9)))
                      for tm, st in ((lo, dict(starts=('1',))), (hi, {}))],
+    'tracer_long': [dict(hn=16, wp=.002, tc=.3, tm=(20, 22, 24, 26, 28, 30), reps=(1,), tracer=(45, 1024))],
     'tchifill': [dict(hn=16, wp=.002, tc=tc) for tc in (1.5, 2, 2.5)] +
                 [dict(hn=16, wp=.002, tc=tc, tm=TM_PATCH, starts=('patch',))
                  for tc in (.3, 1, 1.5, 2, 2.5, 3, 10, 30)],
