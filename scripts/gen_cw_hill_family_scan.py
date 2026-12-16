@@ -87,6 +87,13 @@
             the eight of these that tracer_dscan (member Dm3_Dc3: tau_m = 2, 5, 8, 12, 18) does not have. The D0
             member is tracerscan's hn16_wp0p002_tc0p3. D0/3 is at the edge of resolution (October dscan).
 
+  tracer_dfine  Dm and Dchi changed separately in FINE steps around D0, tracers on, tau_chi = .3, mc = .2287, rep 1.
+            Dm alone (Dchi = D0), for where the transition sits: Dm/D0 = 1/2, 2/3, 3/2, 2 on a window of tau_m around
+            the expected transition, both starts, and the tau_m that tracer_dscan lacks at 1/3 (13, 14.5, 16) and 3
+            (6, 7). Dchi alone (Dm = D0), for <chi> BEFORE the transition: Dchi/D0 = 1/2, 2, 5 at tau_m = 1, 2, 3.5,
+            5, 6 (active start only: one state there) and 7, 8, 9 (both starts), and the tau_m that tracer_dscan
+            lacks at 1/3, 3, 10. D0 is tracerscan's hn16_wp0p002_tc0p3.
+
 Every card is the 20261013/cw_hill_tm_scan card (hill law, beta = 0, Dm = Dchi = .00166667,
 z0 = .3, pmem = .016838) with only these set: tau-m, the preparation (chi reaction frozen for
 max(100, 10 tau_m) tau_c) and nsteps (+ 2000 tau_c observation), the start, the seeds, h-n, wp,
@@ -109,8 +116,10 @@ touch the dynamics. Exact full-field means are still written every 337 steps (0.
   gen_cw_hill_family_scan.py tracer_open cases/20261124/cw_hill_tracer_open
   gen_cw_hill_family_scan.py tracer_dscan cases/20261209/cw_hill_tracer_dscan
   gen_cw_hill_family_scan.py tracer_dsync cases/20261211/cw_hill_tracer_dsync
+  gen_cw_hill_family_scan.py tracer_dfine cases/20261216/cw_hill_tracer_dfine
 """
 import argparse
+from fractions import Fraction
 import hashlib
 import json
 import math
@@ -160,6 +169,13 @@ FAMILIES = {
     'tracer_dsync': [dict(hn=16, wp=.002, tc=.3, tm=TM_DSYNC, reps=(1,), tracer=(45, 1024), dm=d, dc=d) for d in (1/3, 10, 30)] +
                     [dict(hn=16, wp=.002, tc=.3, tm=tuple(t for t in TM_DSYNC if t not in (2, 5, 8, 12, 18)), reps=(1,),
                           tracer=(45, 1024), dm=3, dc=3)],
+    'tracer_dfine': [dict(hn=16, wp=.002, tc=.3, tm=tm, reps=(1,), tracer=(45, 1024), dm=dm) for dm, tm in (
+                         (1/3, (13, 14.5, 16)), (1/2, (9, 10, 11, 12, 13, 14.5, 16, 18)), (2/3, (8, 9, 10, 11, 12, 13, 14.5, 16)),
+                         (3/2, (6, 7, 8, 9, 10, 11, 12)), (2, (5, 6, 7, 8, 9, 10, 11)), (3, (6, 7)))] +
+                    [dict(hn=16, wp=.002, tc=.3, tm=tm, reps=(1,), tracer=(45, 1024), dc=dc, **st)
+                     for dc, lo, hi in ((1/2, (1, 2, 3.5, 5, 6), (7, 8, 9)), (2, (1, 2, 3.5, 5, 6), (7, 8, 9)), (5, (1, 2, 3.5, 5, 6), (7, 8, 9)),
+                                        (1/3, (1, 3.5, 6), (7, 9)), (3, (1, 3.5, 6), (7, 9)), (10, (1, 3.5, 6), (7, 9)))
+                     for tm, st in ((lo, dict(starts=('1',))), (hi, {}))],
     'tchifill': [dict(hn=16, wp=.002, tc=tc) for tc in (1.5, 2, 2.5)] +
                 [dict(hn=16, wp=.002, tc=tc, tm=TM_PATCH, starts=('patch',))
                  for tc in (.3, 1, 1.5, 2, 2.5, 3, 10, 30)],
@@ -207,7 +223,9 @@ def generate(family, out):
             dval = f'{DBIO/den:.6g}'
         split = 'dm' in mem or 'dc' in mem                  # Dm and Dchi as separate multiples of D0
         if split:
-            ftok = lambda x: f'{x:g}' if x >= 1 else f'1o{round(1/x)}'
+            def ftok(x):                                   # 3 -> '3', 1/3 -> '1o3', 2/3 -> '2o3', 1.5 -> '3o2'
+                fr = Fraction(x).limit_denominator(12)
+                return f'{fr.numerator}' if fr.denominator == 1 else f'{fr.numerator}o{fr.denominator}'
             member += ''.join(f'_{name}{ftok(x)}' for name, x in (('Dm', mem.get('dm')), ('Dc', mem.get('dc'))) if x is not None)
             dmv, dcv = (f'{DBIO*(x or 1):.6g}' for x in (mem.get('dm'), mem.get('dc')))
         table = json.loads((out/mem['zopen_table']).read_text())['chi'] if 'zopen_table' in mem else None
@@ -314,6 +332,9 @@ def generate(family, out):
                                          'hn16_wp0p002_tc0p3 and hn0_wp0_tc0p3',
                                'dscan': 'den = 1 at tau_m = 2, 8, 12, 18 is the nscan member hn16_wp0p002_tc0p3 '
                                         '(rep 1-2)',
+                               'tracer_dfine': 'Dm = Dchi = D0 is the tracerscan member hn16_wp0p002_tc0p3 (rep 1) of '
+                                               'cases/20261118/cw_hill_tracerscan; Dm or Dchi = D0/3, 3 D0, 10 D0 at tau_m = 2, 5, 8, 12, '
+                                               '18 are members of cases/20261209/cw_hill_tracer_dscan',
                                'tracer_dsync': 'Dm = Dchi = D0 is the tracerscan member hn16_wp0p002_tc0p3 (rep 1) of '
                                                'cases/20261118/cw_hill_tracerscan; Dm = Dchi = 3 D0 at tau_m = 2, 5, 8, 12, 18 '
                                                'is the member Dm3_Dc3 of cases/20261209/cw_hill_tracer_dscan',
