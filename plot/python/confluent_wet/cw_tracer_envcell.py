@@ -22,6 +22,14 @@ what the class is, and what makes it change:
 In the last two the cell's own chi feeds back on nothing, so the two starts must agree; they are both run as a check
 of convergence.
 
+DIFFUSION CORRECTION (models with the suffix _c). None of the models above has the diffusion of m: the cell's memory
+is as wide as its own pressure history makes it, wider than in the nematic. The corrected models let chi read a
+narrowed memory, the same form as the mean-field single cell's closure,
+    chi' = (h(m_eff) - chi)/tau_chi,   m_eff = mbar + (m - mbar)/sqrt(c),   mbar = the mean of m over the cells now,
+with c = c_meas of this run: the variance (about the instantaneous mean over the tracers, last 500 tau_c) of the
+memory integrated from the real pressure with no diffusion, over that of the model's own memory at the same tracers
+-- the factor at which cw_tracer_drive.py evaluates its level T2. m itself evolves as before.
+
 Measured along the tracers over the last 500 tau_c of the run:
   own       h(m_tracer) relaxed with tau_chi (the model's chi at the tracer, Dchi dropped)
   around    the 8 x 8 block mean of chi (video stream) interpolated at the tracer
@@ -56,7 +64,7 @@ from scipy.special import ndtr, ndtri
 from scipy.stats import rankdata
 
 from cw_mc_tm_scan import TC
-from cw_tracer_drive import chi_path, h_of, load, s_of
+from cw_tracer_drive import chi_path, h_of, load, memory_path, s_of
 
 WINDOW = 500.                                   # tau_c
 SCHEMES = {'two': (.5,), 'three': (.3, .7)}
@@ -69,6 +77,7 @@ GRID = (.3, 1., 2., 3.5, 5., 6., 7., 7.5, 8., 8.5, 9., 9.5, 10., 10.5, 11., 11.5
         22., 26., 30., 40., 60., 100.)
 MODELS = (('own', 'self', 'own'), ('around', 'self', 'around'), ('around_dwell', 'dwell', 'around'),
           ('around_real', 'real', 'around'))
+CORRECTED = ('own', 'around_dwell', 'around_real')          # also run with the diffusion correction, as <name>_c
 
 
 def e_time(a, dlag):
@@ -161,12 +170,15 @@ def measure(root):
     u = (t[sel] - tv[fr[0]])/dv; i0 = np.clip(np.floor(u).astype(int), 0, len(fr) - 2); w = (u - i0)[:, None]
     env = (1 - w)*env_f[i0] + w*env_f[i0 + 1]
     inside = (tv[fr] >= t[sel[0]]) & (tv[fr] <= t[sel[-1]])
+    mpath = memory_path(P, mtr[0], dts/tm, pmem, wp)        # memory from the real pressure alone, no diffusion
+    dev = lambda a: a - a.mean(1, keepdims=True)
+    v_path, v_tr = float(np.mean(dev(mpath[sel])**2)), float(np.mean(dev(mtr[sel])**2))
     Pw, own = P[sel], own[sel]
     ftt = (field['t'] - freeze)/TC; ftail = (ftt >= obs - WINDOW) & (ftt <= obs)
     D = dict(case=root.name, tm=tm/TC, tchi=tchi/TC, mc=mc, pmem=pmem, wp=wp, hn=hn, chi0=float(p['chi0']), sample_tc=dt, frame_tc=dv/TC,
              n_tracer=int(N), window_tc=WINDOW, field_chi=float(field['chi_mean'][ftail].mean()), field_chi_std=float(field['chi_std'][ftail].mean()),
              own_mean=float(own.mean()), around_mean=float(env.mean()), corr_own_around=float(np.corrcoef(own.ravel(), env.ravel())[0, 1]) if own.std() > 0 and env.std() > 0 else None,
-             P_mean=float(Pw.mean()), sigma_P=float(Pw.std()), schemes={})
+             P_mean=float(Pw.mean()), sigma_P=float(Pw.std()), var_m_path=v_path, var_m_tracer=v_tr, c_meas=v_path/v_tr, schemes={})
     extra = dict(own=own, around=env)
     for name, edges in SCHEMES.items():
         K = len(edges) + 1
@@ -180,6 +192,7 @@ def measure(root):
 def simulate(job):
     tm, tchi, mc, pmem, wp, hn = (job[k] for k in ('tm', 'tchi', 'mc', 'pmem', 'wp', 'hn'))
     edges, Q, tau, kind, N, obs, start = (job[k] for k in ('edges', 'Q', 'tau', 'kind', 'cells', 'obs', 'start'))
+    shrink = job.get('shrink')                              # c of the diffusion correction, or None
     rng = np.random.default_rng(job['seed'])
     K = len(edges) + 1
     chi = np.full(N, 1. if start == 'active' else 0.); m = np.full(N, M_START[start])
@@ -229,7 +242,11 @@ def simulate(job):
         s = s_of(P, pmem, wp)
         m = s + (m - s)*em
         if t >= prep:
-            h = h_of(m, mc, hn)
+            if shrink:
+                mb = m.mean()
+                h = h_of(mb + (m - mb)/np.sqrt(shrink), mc, hn)
+            else:
+                h = h_of(m, mc, hn)
             chi = h + (chi - h)*ec
         act = chi > .5
         if t >= tail0:
@@ -259,9 +276,10 @@ def jobs(D, tms, cells, obs):
                 base.update(pools=S['stays']['pools'], trans=S['stays']['trans'], occ=S['stays']['occ'])
             elif kind == 'real':
                 base.update(seq=S['seq'], frame_tc=D['frame_tc'])
-            for tm in tms:
-                for start in ('active', 'passive'):
-                    out.append(dict(base, tm=float(tm), start=start, seed=[20261208, len(out)]))
+            for name, c in ((model, None),) + (((model + '_c', D['c_meas']),) if model in CORRECTED else ()):
+                for tm in tms:
+                    for start in ('active', 'passive'):
+                        out.append(dict(base, model=name, shrink=c, tm=float(tm), start=start, seed=[20261208, len(out)]))
     return out
 
 
@@ -283,14 +301,14 @@ def run_case(root, out, grid, cells, obs):
                      **{f'{sch}_stays_{c}': q.astype(np.float32) for c, q in enumerate(S['stays']['pools'])}})
     np.savez_compressed(out/('envcell_grid_classes.npz' if grid else 'envcell_classes.npz'), **tabs)
     (out/('envcell_grid.json' if grid else 'envcell.json')).write_text(json.dumps(row, indent=1, allow_nan=False) + '\n')
-    print(f"{D['case']}: field <chi> {D['field_chi']:.3f}, tracers' own {D['own_mean']:.3f}, around {D['around_mean']:.3f}")
+    print(f"{D['case']}: field <chi> {D['field_chi']:.3f}, tracers' own {D['own_mean']:.3f}, around {D['around_mean']:.3f}, c_meas {D['c_meas']:.2f}")
     for sch in SCHEMES:
         S = row['schemes'][sch]
         print(f"  {sch}: stays (tau_c) " + ', '.join(f"class {c}: occupancy {e['occupancy']:.3f}, mean {e.get('mean', float('nan')):.2f}, n {e['n']}" for c, e in enumerate(S['stays']))
               + '; tau_p around ' + '/'.join(f'{x:.2f}' for x in S['around']['tau']))
         for tm in tms:
             line = f'    tau_m {tm:6.2f} '
-            for model, _, _ in MODELS:
+            for model in dict.fromkeys(r['model'] for r in runs):
                 a, b = (next(r for r in runs if r['scheme'] == sch and r['model'] == model and r['tau_m'] == float(tm) and r['start'] == st) for st in ('active', 'passive'))
                 line += f"  {model} {a['chi']:.3f}/{b['chi']:.3f}"
             print(line)
